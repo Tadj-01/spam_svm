@@ -7,4 +7,4 @@ COPY . .
 RUN MPLBACKEND=Agg python train.py
 USER nobody
 EXPOSE 8000
-CMD ["gunicorn", "--bind", "0.0.0.0:8000", "app:app"]
+CMD gunicorn --no-control-socket --bind 0.0.0.0:${PORT:-8000} app:app
