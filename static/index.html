@@ -91,7 +91,7 @@
     <main>
       <nav>
         <a href="./">Classifier</a><a href="report">Report</a
-        ><a href="results">Results</a>
+        ><a href="results">Results</a><a href="test">Test messages</a>
       </nav>
       <h1>Is this SMS spam?</h1>
       <p>Paste an English text message to check it.</p>
@@ -102,7 +102,7 @@
         maxlength="2000"
         aria-label="Message"
       ></textarea>
-      <button id="b">Check message</button>
+      <button id="b">Check message</button> <button id="c">Clear</button>
     </main>
     <script>
       const t = document.getElementById("t"),
@@ -114,6 +114,11 @@
         parent.append(d);
         return d;
       }
+      document.getElementById("c").onclick = () => {
+        t.value = "";
+        box.textContent = "";
+        t.focus();
+      };
       document.getElementById("b").onclick = async () => {
         const message = t.value.trim();
         if (!message) return t.focus();

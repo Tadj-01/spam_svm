@@ -14,6 +14,10 @@ def home():
 def report():
     return app.send_static_file("report.html")
 
+@app.get("/test")
+def test_page():
+    return app.send_static_file("test.html")
+
 @app.get("/results")
 def results():
     return app.send_static_file("results.html")

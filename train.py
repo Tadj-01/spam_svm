@@ -2,6 +2,7 @@ import numpy as np
 import pandas as pd
 import matplotlib.pyplot as plt
 import joblib
+import shutil
 from sklearn.model_selection import train_test_split
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.svm import SVC
@@ -120,7 +121,12 @@ plt.savefig("comparison.png")
 
 # 8. Save the numbers shown on the report page
 counts = df["label"].value_counts()
+best = table.loc["F1"].idxmax()
+shutil.copy("cm_" + best.replace(" ", "_") + ".png", "best.png")
+
 with open("summary.html", "w") as f:
+    f.write(f"<p><b>Best model by F1: {best}</b> (F1 {table[best]['F1']*100:.2f}%, "
+            f"precision {table[best]['Precision']*100:.2f}%, recall {table[best]['Recall']*100:.2f}%).</p>")
     f.write(f"<p>Messages after cleaning: {len(df)} ({counts['ham']} ham, {counts['spam']} spam). "
             f"Test set: {len(x_test)} messages. New spam added to training: {len(extra)}. "
             f"Best RBF parameters: C={search.best_params_['svc__C']}, "

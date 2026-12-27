@@ -5,12 +5,17 @@
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <title>SMS spam classifier with SVM</title>
     <link rel="stylesheet" href="static/style.css" />
+    <style>
+      img {
+        max-width: 100%;
+      }
+    </style>
   </head>
   <body>
     <main class="wide">
       <nav>
         <a href="./">Classifier</a><a href="report">Report</a
-        ><a href="results">Results</a>
+        ><a href="results">Results</a><a href="test">Test messages</a>
       </nav>
       <h1>SMS spam classifier with SVM</h1>
       <p>
@@ -80,6 +85,19 @@
       </p>
       <h2>8. Results (%)</h2>
       <div id="summary">Loading results…</div>
+      <h3>All models in one chart</h3>
+      <img
+        src="output/comparison.png"
+        alt="Accuracy, precision, recall and F1 of the six models"
+      />
+      <h3>Confusion matrix of the best model</h3>
+      <img src="output/best.png" alt="Confusion matrix of the best model" />
+      <p>
+        "Best" means the highest F1 on the test set. F1 balances precision and
+        recall, which suits imbalanced classes. Differences of a few messages
+        are small, and since we picked the winner on the test set, its score is
+        slightly optimistic.
+      </p>
       <h2>9. Discussion</h2>
       <p>
         Adding spam raised recall for the linear and default RBF models, so
@@ -100,6 +118,42 @@
         The models learned English messages only. Much of the spam is old prize
         and premium-number offers, so newer, calmer phishing messages may be
         missed.
+      </p>
+      <h2>12. How the main ideas work</h2>
+      <p>
+        <b>TF-IDF.</b> TF counts a word in a message. IDF lowers the weight of
+        words found in many messages. scikit-learn then scales each message
+        vector to length 1.
+      </p>
+      <p>
+        <b>SVM.</b> It looks for the boundary with the widest margin between the
+        classes. The closest messages, the support vectors, define it.
+        <code>C</code> sets how strongly training errors are penalized.
+        <code>gamma</code> (RBF only) sets how far one message's influence
+        reaches: high values give a more irregular boundary.
+      </p>
+      <p>
+        <b>Decision score.</b> Positive means spam and negative means ham. It is
+        not a probability.
+      </p>
+      <h2>13. Errors and their cost</h2>
+      <p>
+        A false positive hides a real message from the user. A false negative
+        lets spam through. For an SMS filter the first is usually worse, so
+        precision matters as well as recall.
+      </p>
+      <h2>14. Tools and reproducing the work</h2>
+      <p>
+        Python, pandas, NumPy, scikit-learn, Matplotlib, Flask, Gunicorn,
+        Docker, GitHub and Render. Run <code>python train.py</code>, then
+        <code>python app.py</code>.
+      </p>
+      <h2>15. Conclusion</h2>
+      <p>
+        SVMs on TF-IDF features separate this SMS data well. Adding real spam
+        improved recall for the linear and default RBF models. Future work:
+        newer and multilingual messages, and a separate validation set for
+        choosing the model.
       </p>
       <h2>References</h2>
       <ul>

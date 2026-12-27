@@ -1,0 +1,26 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>Test messages</title><link rel="stylesheet" href="static/style.css"></head>
+<body><main class="wide"><nav><a href="./">Classifier</a><a href="report">Report</a><a href="results">Results</a><a href="test">Test messages</a></nav><h1>Test messages</h1>
+<p>15 new messages written for this demonstration, not taken from the training or test data, from easy to hard.</p>
+<button id="run">Run all models</button> <button id="clear">Clear</button>
+<p id="score" aria-live="polite"></p>
+<div id="summary"><table><thead><tr><th>Level</th><th>Message</th><th>True label</th><th>Models saying spam</th></tr></thead><tbody id="rows"></tbody></table></div>
+</main><script>
+const cases=[["spam", "Easy", "CONGRATULATIONS! You won a \u00a3500 shopping voucher. Call 09065551234 now to claim your prize!"], ["ham", "Easy", "Mum, I'll be home around 7. Don't wait for me to eat."], ["spam", "Easy", "FREE ringtones! Text TONE to 82277 today. Only \u00a31.50 per week."], ["ham", "Easy", "Can you send me the lecture slides from this morning?"], ["spam", "Easy", "URGENT! Your mobile number has been awarded 2000 pounds. Reply CLAIM to collect."], ["ham", "Medium", "Are you free tonight? I got two tickets for the match."], ["ham", "Medium", "Call me when you win your game, I want to hear everything!"], ["spam", "Medium", "Hot singles in your area are waiting to chat. Txt MEET to 69911."], ["ham", "Medium", "Your appointment is confirmed for Tuesday at 10:30. Reply if you need to change it."], ["spam", "Medium", "Get a loan approved in minutes, no credit check. Apply at www.quickcash.example"], ["ham", "Hard", "I just paid the \u00a340 for the trip, you can give me cash whenever."], ["spam", "Hard", "Your parcel could not be delivered. Update your address at http://post-redelivery.example"], ["spam", "Hard", "Hi, it's me, I lost my phone. This is my new number. Can you send me some money today?"], ["ham", "Hard", "URGENT: the exam room changed to B12, tell everyone now!"], ["spam", "Hard", "We noticed a new sign-in to your account. If this wasn't you, verify your password here: secure-login.example"]];
+const out=cases.map(([label,level,text])=>{const tr=document.getElementById("rows").insertRow();[level,text,label].forEach(v=>tr.insertCell().textContent=v);return tr.insertCell()});
+const score=document.getElementById("score");
+document.getElementById("clear").onclick=()=>{out.forEach(c=>c.textContent="");score.textContent=""};
+document.getElementById("run").onclick=async()=>{
+  const right={};score.textContent="Running…";
+  try{
+    for(let i=0;i<cases.length;i++){
+      const r=await fetch("predict",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({message:cases[i][2]})});
+      if(!r.ok) throw 0;
+      const res=(await r.json()).results;
+      res.forEach(x=>right[x.name]=(right[x.name]||0)+(x.label===cases[i][0]));
+      out[i].textContent=res.filter(x=>x.label==="spam").length+" / "+res.length;
+    }
+    score.textContent="Correct out of "+cases.length+": "+Object.entries(right).map(([n,c])=>n+" "+c).join(", ");
+  }catch(e){score.textContent="The test could not finish. Try again."}
+};
+</script></body></html>
