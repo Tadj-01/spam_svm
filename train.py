@@ -5,6 +5,7 @@ import joblib
 from sklearn.model_selection import train_test_split
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.svm import SVC
+from sklearn.base import clone
 from sklearn.pipeline import make_pipeline
 from sklearn.model_selection import GridSearchCV
 from sklearn.metrics import accuracy_score, precision_score, recall_score, f1_score, confusion_matrix
@@ -60,6 +61,7 @@ models = {
 # 6. Train and evaluate
 datasets = {"Original": (x_train, y_train), "Modified": (x_train_new, y_train_new)}
 results = {}
+saved = {}
 
 for data_name, (x, y) in datasets.items():
     vectorizer = TfidfVectorizer()          # lowercases and ignores punctuation
@@ -67,6 +69,7 @@ for data_name, (x, y) in datasets.items():
     x_test_vec = vectorizer.transform(x_test)
 
     for model_name, model in models.items():
+        model = clone(model)        # a fresh copy for each dataset
         model.fit(x_vec, y)
         y_pred = model.predict(x_test_vec)
         name = data_name + " " + model_name
@@ -105,14 +108,21 @@ for data_name, (x, y) in datasets.items():
         plt.savefig("cm_" + name.replace(" ", "_") + ".png")
         plt.close()
 
-        if name == "Modified linear":
-            joblib.dump(vectorizer, "vectorizer.joblib")
-            joblib.dump(model, "model_linear.joblib")
-        if name == "Modified rbf tuned":
-            joblib.dump(model, "model_rbf.joblib")
+        saved[name] = (vectorizer, model)
+
+joblib.dump(saved, "models.joblib")
 
 # 7. Compare all results
 table = pd.DataFrame(results, index=["Accuracy", "Precision", "Recall", "F1"])
 print("\n", table.round(4))
 table.plot(kind="bar", ylim=(0.8, 1.01), rot=0, figsize=(11, 5), title="Original vs modified")
 plt.savefig("comparison.png")
+
+# 8. Save the numbers shown on the report page
+counts = df["label"].value_counts()
+with open("summary.html", "w") as f:
+    f.write(f"<p>Messages after cleaning: {len(df)} ({counts['ham']} ham, {counts['spam']} spam). "
+            f"Test set: {len(x_test)} messages. New spam added to training: {len(extra)}. "
+            f"Best RBF parameters: C={search.best_params_['svc__C']}, "
+            f"gamma={search.best_params_['svc__gamma']}.</p>")
+    f.write((table.T * 100).round(2).to_html())

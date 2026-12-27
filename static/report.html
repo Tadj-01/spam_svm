@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>SMS spam classifier with SVM</title>
+    <link rel="stylesheet" href="static/style.css" />
+  </head>
+  <body>
+    <main class="wide">
+      <nav>
+        <a href="./">Classifier</a><a href="report">Report</a
+        ><a href="results">Results</a>
+      </nav>
+      <h1>SMS spam classifier with SVM</h1>
+      <p>
+        <b
+          >DJEBALIA AYOUB TADJ EDDINE<br />BOUTOBBA FIROUZE<br />KHADRAOUI
+          SAJDA</b
+        >
+      </p>
+      <p>Master WIA, Université de Souk Ahras. ML 2 mini-project 1.</p>
+      <h2>1. Objective</h2>
+      <p>
+        Classify an SMS as spam or ham (not spam) with a Support Vector Machine
+        (SVM), evaluate the models, and deploy them as a web application.
+      </p>
+      <h2>2. Data</h2>
+      <p>
+        We used the Kaggle SMS Spam Collection (<code>spam.csv</code>). Ham is
+        much more frequent than spam, so the classes are imbalanced.
+      </p>
+      <h2>3. Cleaning and preparation</h2>
+      <ul>
+        <li>Read the file with <code>pd.read_csv</code> (latin-1 encoding).</li>
+        <li>
+          Kept the label and message columns, removed missing values and
+          duplicates.
+        </li>
+        <li>Encoded ham as 0 and spam as 1.</li>
+        <li>
+          Split 70% training and 30% test, stratified, with
+          <code>random_state=42</code>.
+        </li>
+      </ul>
+      <h2>4. Text to numbers</h2>
+      <p>
+        TF-IDF turns each message into a vector of word weights. A word weighs
+        more when it is frequent in a message but rare across messages. The
+        vectorizer is fitted on training data only.
+      </p>
+      <h2>5. Models</h2>
+      <ul>
+        <li><b>Linear SVM:</b> separates the classes with a hyperplane.</li>
+        <li>
+          <b>RBF SVM:</b> draws a curved boundary. The default is
+          <code>gamma="scale"</code>.
+        </li>
+        <li>
+          <b>Tuned RBF SVM:</b> <code>C</code> and <code>gamma</code> chosen by
+          5-fold cross-validation on the original training data, scored by F1.
+        </li>
+      </ul>
+      <h2>6. Evaluation</h2>
+      <p>
+        Metrics were computed manually and with scikit-learn. In our confusion
+        matrix, rows are predicted and columns are actual: [[TP, FP], [FN, TN]].
+      </p>
+      <ul>
+        <li>Accuracy = (TP + TN) / all</li>
+        <li>Precision = TP / (TP + FP)</li>
+        <li>Recall = TP / (TP + FN)</li>
+        <li>F1 = 2 × precision × recall / (precision + recall)</li>
+      </ul>
+      <h2>7. Adding spam examples</h2>
+      <p>
+        We added spam and smishing messages from the SMS Phishing Dataset
+        (Mishra and Soni), skipping those already in our data. They were added
+        to the training set only, so every model is tested on the same messages.
+      </p>
+      <h2>8. Results (%)</h2>
+      <div id="summary">Loading results…</div>
+      <h2>9. Discussion</h2>
+      <p>
+        Adding spam raised recall for the linear and default RBF models, so
+        fewer spam messages were missed. Linear precision fell slightly, meaning
+        a few more false alarms. Accuracy changed little because ham dominates
+        the test set. Tuning changes the balance between precision and recall,
+        as the table shows.
+      </p>
+      <h2>10. Deployment</h2>
+      <p>
+        The models are saved with joblib. A Flask backend offers a
+        <code>/predict</code> endpoint, and the page runs each message through
+        all six models and charts their scores. The app is packaged with Docker,
+        stored on GitHub and hosted on Render with Gunicorn.
+      </p>
+      <h2>11. Limitations</h2>
+      <p>
+        The models learned English messages only. Much of the spam is old prize
+        and premium-number offers, so newer, calmer phishing messages may be
+        missed.
+      </p>
+      <h2>References</h2>
+      <ul>
+        <li>UCI Machine Learning, SMS Spam Collection Dataset, Kaggle.</li>
+        <li>
+          S. Mishra and D. Soni (2022), SMS Phishing Dataset for Machine
+          Learning and Pattern Recognition, Mendeley Data,
+          doi:10.17632/f45bkkt8pr.1.
+        </li>
+      </ul>
+      <script>
+        fetch("output/summary.html")
+          .then((r) => {
+            if (!r.ok) throw 0;
+            return r.text();
+          })
+          .then((h) => (document.getElementById("summary").innerHTML = h))
+          .catch(
+            () =>
+              (document.getElementById("summary").textContent =
+                "Results unavailable. Run train.py first."),
+          );
+      </script>
+    </main>
+  </body>
+</html>

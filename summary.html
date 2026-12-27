@@ -1,0 +1,55 @@
+<p>Messages after cleaning: 5169 (4516 ham, 653 spam). Test set: 1551 messages. New spam added to training: 324. Best RBF parameters: C=10, gamma=0.1.</p><table border="1" class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th></th>
+      <th>Accuracy</th>
+      <th>Precision</th>
+      <th>Recall</th>
+      <th>F1</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th>Original linear</th>
+      <td>98.07</td>
+      <td>98.26</td>
+      <td>86.22</td>
+      <td>91.85</td>
+    </tr>
+    <tr>
+      <th>Original rbf</th>
+      <td>97.81</td>
+      <td>99.39</td>
+      <td>83.16</td>
+      <td>90.56</td>
+    </tr>
+    <tr>
+      <th>Original rbf tuned</th>
+      <td>98.32</td>
+      <td>98.30</td>
+      <td>88.27</td>
+      <td>93.01</td>
+    </tr>
+    <tr>
+      <th>Modified linear</th>
+      <td>98.39</td>
+      <td>97.77</td>
+      <td>89.29</td>
+      <td>93.33</td>
+    </tr>
+    <tr>
+      <th>Modified rbf</th>
+      <td>98.07</td>
+      <td>98.82</td>
+      <td>85.71</td>
+      <td>91.80</td>
+    </tr>
+    <tr>
+      <th>Modified rbf tuned</th>
+      <td>98.52</td>
+      <td>97.27</td>
+      <td>90.82</td>
+      <td>93.93</td>
+    </tr>
+  </tbody>
+</table>

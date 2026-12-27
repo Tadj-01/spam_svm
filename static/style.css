@@ -1,0 +1,6 @@
+body{margin:0;background:#dfe7ee;color:#14212e;font:17px/1.6 "Trebuchet MS",sans-serif}
+main.wide{max-width:720px;margin:auto;padding:32px 16px}
+nav{display:flex;gap:20px;margin-bottom:24px}nav a{color:#14212e;font-weight:bold}
+#summary{overflow-x:auto}table{border-collapse:collapse;background:#fff}th,td{border:1px solid #6b7f93;padding:6px 10px}
+figure{margin:0 0 32px}img{max-width:100%}
+@media print{nav{display:none}body{background:#fff}}
