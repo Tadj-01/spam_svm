@@ -134,15 +134,30 @@
           add(box, "msg", message);
           const n = d.results.length,
             s = d.results.filter((x) => x.label === "spam").length;
+          const best = d.results[0];
           add(
             box,
-            "verdict " + (s * 2 > n ? "spam" : "ham"),
-            s + " of " + n + " models say spam, " + (n - s) + " say ham.",
+            "verdict " + best.label,
+            "Best model (" +
+              best.name +
+              ") says: " +
+              best.label.toUpperCase() +
+              ". Rely on this answer rather than the majority, but it can still be wrong.",
+          );
+          add(
+            box,
+            "",
+            s +
+              " of " +
+              n +
+              " models say spam, " +
+              (n - s) +
+              " say ham. Models are ranked by F1 on the test set, best first.",
           );
           const max = Math.max(1, ...d.results.map((x) => Math.abs(x.score)));
-          for (const x of d.results) {
+          for (const [i, x] of d.results.entries()) {
             const row = add(box, "row");
-            add(row, "", x.name);
+            add(row, "", i + 1 + ". " + x.name + (i === 0 ? " ★ BEST" : ""));
             const bar = add(add(row, "track"), "bar");
             const w = (Math.abs(x.score) / max) * 50;
             bar.style.width = w + "%";
@@ -156,7 +171,7 @@
             (s === n || s === 0
               ? "All models agree. "
               : "The models disagree, so this message is a borderline case. ") +
-              "Bars to the right of the line mean spam, to the left mean ham. A longer bar is further from that model's boundary. It is not a probability, and lengths from different models are not directly comparable. Original and Modified show training without and with the added spam.",
+              "Bars to the right of the line mean spam, to the left mean ham. A longer bar is further from that model's boundary. It is not a probability, and lengths from different models are not directly comparable. Original has no added spam, Modified has it, and Cleaned adds text preprocessing to Modified.",
           );
         } catch (e) {
           box.textContent = "";

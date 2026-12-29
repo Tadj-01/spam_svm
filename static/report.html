@@ -31,6 +31,7 @@
         (SVM), evaluate the models, and deploy them as a web application.
       </p>
       <h2>2. Data</h2>
+      <img src="output/classes.png" alt="Number of ham and spam messages" />
       <p>
         We used the Kaggle SMS Spam Collection (<code>spam.csv</code>). Ham is
         much more frequent than spam, so the classes are imbalanced.
@@ -48,24 +49,109 @@
           <code>random_state=42</code>.
         </li>
       </ul>
+      <h3>Text preprocessing (the "Cleaned" experiment)</h3>
+      <p>
+        We lowercase the text and replace links, money signs, long numbers and
+        other numbers with the tokens <code>urltoken</code>,
+        <code>moneytoken</code>, <code>phonetoken</code> and
+        <code>numtoken</code>. What matters is that a message contains a phone
+        number, not which one. It uses the training data with the added spam, so
+        comparing Modified with Cleaned shows the effect of preprocessing alone.
+      </p>
       <h2>4. Text to numbers</h2>
       <p>
         TF-IDF turns each message into a vector of word weights. A word weighs
         more when it is frequent in a message but rare across messages. The
         vectorizer is fitted on training data only.
       </p>
-      <h2>5. Models</h2>
+      <h2>5. The SVM model</h2>
+      <h3>5.1 The idea</h3>
+      <p>
+        Each message is a point in a space with one dimension per word. An SVM
+        looks for a boundary that separates spam from ham. In the linear case it
+        is a hyperplane, f(x) = w·x + b = 0. A message is spam if f(x) is
+        positive and ham if negative.
+      </p>
+      <h3>5.2 Margin and support vectors</h3>
+      <p>
+        Many boundaries can separate the same points. The SVM prefers the one
+        with the widest margin, the empty band on both sides of it, because it
+        tends to work better on new messages. The points on the edge of the
+        band, inside it or on the wrong side are the <b>support vectors</b>.
+        Only they define the boundary.
+      </p>
+      <h3>5.3 Soft margin and the parameter C</h3>
+      <p>
+        Real data overlaps, so some mistakes are allowed. The SVM minimizes
+        ½‖w‖² + C·Σξᵢ, where ξᵢ measures how far message i violates the margin.
+      </p>
       <ul>
-        <li><b>Linear SVM:</b> separates the classes with a hyperplane.</li>
         <li>
-          <b>RBF SVM:</b> draws a curved boundary. The default is
-          <code>gamma="scale"</code>.
+          <b>Small C:</b> wider margin, more training mistakes tolerated, risk
+          of underfitting.
         </li>
         <li>
-          <b>Tuned RBF SVM:</b> <code>C</code> and <code>gamma</code> chosen by
-          5-fold cross-validation on the original training data, scored by F1.
+          <b>Large C:</b> mistakes cost more, narrower margin, risk of
+          overfitting.
         </li>
       </ul>
+      <h3>5.4 Kernels</h3>
+      <p>
+        A kernel measures how similar two messages are. The linear kernel is the
+        dot product x·x′. The RBF kernel is K(x, x′) = exp(−γ‖x − x′‖²), which
+        allows a curved boundary. The prediction is f(x) = Σ αᵢyᵢK(xᵢ, x) + b
+        over the support vectors.
+      </p>
+      <h3>5.5 The parameter gamma</h3>
+      <ul>
+        <li>
+          <b>Small gamma:</b> each support vector influences a wide area, so the
+          boundary is smooth.
+        </li>
+        <li>
+          <b>Large gamma:</b> influence is local, so the boundary is irregular
+          and may memorize the training data.
+        </li>
+      </ul>
+      <p>
+        The default, <code>gamma="scale"</code>, equals 1 / (number of features
+        × variance of X). For our TF-IDF vectors this is close to 1. Since the
+        vectors have length 1, ‖x − x′‖² = 2 − 2·cos(x, x′). Gamma has no effect
+        on the linear kernel.
+      </p>
+      <h3>5.6 Why cross-validation</h3>
+      <p>
+        C and gamma are not learned by the SVM, so we must choose them. Choosing
+        them on the test set would make its score unreliable. We used 5-fold
+        cross-validation on the training set: it is split into 5 parts, the
+        model trains on 4 and is scored on the fifth, five times. The average
+        score is kept.
+      </p>
+      <h3>5.7 The grid search</h3>
+      <ul>
+        <li>C: 1 and 10. Gamma: "scale", 0.1 and 1. This gives 6 pairs.</li>
+        <li>6 pairs × 5 folds = 30 trainings per search.</li>
+        <li>Two searches: without cleaning and with cleaning.</li>
+        <li>Score: F1, because spam is the minority class.</li>
+        <li>
+          TF-IDF is inside the pipeline, so it is refitted on each fold's
+          training part and nothing leaks from the validation part.
+        </li>
+      </ul>
+      <p>
+        <code>GridSearchCV</code> keeps the pair with the highest mean F1. The
+        score of every pair is listed under the results in section 8. The
+        searches use the training data without the added spam, so no extra
+        message appears in a validation fold.
+      </p>
+      <p>
+        Limit: we tried only a few values. A finer grid might find better ones.
+      </p>
+      <h3>5.8 Our nine models</h3>
+      <p>
+        Three SVMs (linear, default RBF, tuned RBF) on three versions of the
+        training data (original, with added spam, with added spam and cleaning).
+      </p>
       <h2>6. Evaluation</h2>
       <p>
         Metrics were computed manually and with scikit-learn. In our confusion
@@ -77,6 +163,12 @@
         <li>Recall = TP / (TP + FN)</li>
         <li>F1 = 2 × precision × recall / (precision + recall)</li>
       </ul>
+      <p>
+        <b>Reading the metrics.</b> Precision: of the messages flagged as spam,
+        how many really were. Recall: of the real spam, how much was caught. F1
+        combines the two. Accuracy alone can mislead, since always answering
+        "ham" already scores high.
+      </p>
       <h2>7. Adding spam examples</h2>
       <p>
         We added spam and smishing messages from the SMS Phishing Dataset
@@ -88,7 +180,7 @@
       <h3>All models in one chart</h3>
       <img
         src="output/comparison.png"
-        alt="Accuracy, precision, recall and F1 of the six models"
+        alt="Accuracy, precision, recall and F1 of the nine models"
       />
       <h3>Confusion matrix of the best model</h3>
       <img src="output/best.png" alt="Confusion matrix of the best model" />
@@ -110,8 +202,12 @@
       <p>
         The models are saved with joblib. A Flask backend offers a
         <code>/predict</code> endpoint, and the page runs each message through
-        all six models and charts their scores. The app is packaged with Docker,
-        stored on GitHub and hosted on Render with Gunicorn.
+        all nine models and charts their scores. The app is packaged with
+        Docker, stored on GitHub and hosted on Render with Gunicorn.
+      </p>
+      <p>
+        The classifier page lists the nine models from best to worst F1 and
+        shows the best model's verdict first.
       </p>
       <h2>11. Limitations</h2>
       <p>
@@ -125,13 +221,7 @@
         words found in many messages. scikit-learn then scales each message
         vector to length 1.
       </p>
-      <p>
-        <b>SVM.</b> It looks for the boundary with the widest margin between the
-        classes. The closest messages, the support vectors, define it.
-        <code>C</code> sets how strongly training errors are penalized.
-        <code>gamma</code> (RBF only) sets how far one message's influence
-        reaches: high values give a more irregular boundary.
-      </p>
+
       <p>
         <b>Decision score.</b> Positive means spam and negative means ham. It is
         not a probability.
@@ -151,8 +241,9 @@
       <h2>15. Conclusion</h2>
       <p>
         SVMs on TF-IDF features separate this SMS data well. Adding real spam
-        improved recall for the linear and default RBF models. Future work:
-        newer and multilingual messages, and a separate validation set for
+        improved recall for the linear and default RBF models. Preprocessing is
+        compared with the same training messages in the table above. Future
+        work: newer and multilingual messages, and a separate validation set for
         choosing the model.
       </p>
       <h2>References</h2>

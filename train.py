@@ -3,6 +3,7 @@ import pandas as pd
 import matplotlib.pyplot as plt
 import joblib
 import shutil
+from preprocess import clean
 from sklearn.model_selection import train_test_split
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.svm import SVC
@@ -52,6 +53,12 @@ search = GridSearchCV(
 search.fit(x_train, y_train)
 print("Best parameters:", search.best_params_)
 
+search_clean = GridSearchCV(
+    make_pipeline(TfidfVectorizer(preprocessor=clean), SVC(kernel="rbf")),
+    search.param_grid, scoring="f1", cv=5)
+search_clean.fit(x_train, y_train)
+print("Best parameters with cleaning:", search_clean.best_params_)
+
 models = {
     "linear": SVC(kernel="linear"),
     "rbf": SVC(kernel="rbf"),             # default gamma="scale"
@@ -60,12 +67,17 @@ models = {
 }
 
 # 6. Train and evaluate
-datasets = {"Original": (x_train, y_train), "Modified": (x_train_new, y_train_new)}
+datasets = {"Original": (x_train, y_train, None),
+            "Modified": (x_train_new, y_train_new, None),
+            "Cleaned": (x_train_new, y_train_new, clean)}     # added spam + cleaning
 results = {}
 saved = {}
 
-for data_name, (x, y) in datasets.items():
-    vectorizer = TfidfVectorizer()          # lowercases and ignores punctuation
+for data_name, (x, y, prep) in datasets.items():
+    if prep:    # tuned RBF uses the parameters found on cleaned text
+        models["rbf tuned"] = SVC(kernel="rbf", C=search_clean.best_params_["svc__C"],
+                                  gamma=search_clean.best_params_["svc__gamma"])
+    vectorizer = TfidfVectorizer(preprocessor=prep)
     x_vec = vectorizer.fit_transform(x)
     x_test_vec = vectorizer.transform(x_test)
 
@@ -111,16 +123,18 @@ for data_name, (x, y) in datasets.items():
 
         saved[name] = (vectorizer, model)
 
-joblib.dump(saved, "models.joblib")
-
 # 7. Compare all results
 table = pd.DataFrame(results, index=["Accuracy", "Precision", "Recall", "F1"])
 print("\n", table.round(4))
-table.plot(kind="bar", ylim=(0.8, 1.01), rot=0, figsize=(11, 5), title="Original vs modified")
-plt.savefig("comparison.png")
+table.plot(kind="bar", ylim=(0.8, 1.01), rot=0, figsize=(15, 6), title="Original vs modified vs cleaned")
+plt.savefig("comparison.png", bbox_inches="tight")
 
 # 8. Save the numbers shown on the report page
 counts = df["label"].value_counts()
+# models are saved from best to worst F1, so the app lists them in that order
+order = table.loc["F1"].sort_values(ascending=False, kind="stable").index
+joblib.dump({name: saved[name] for name in order}, "models.joblib")
+
 best = table.loc["F1"].idxmax()
 shutil.copy("cm_" + best.replace(" ", "_") + ".png", "best.png")
 
@@ -130,5 +144,12 @@ with open("summary.html", "w") as f:
     f.write(f"<p>Messages after cleaning: {len(df)} ({counts['ham']} ham, {counts['spam']} spam). "
             f"Test set: {len(x_test)} messages. New spam added to training: {len(extra)}. "
             f"Best RBF parameters: C={search.best_params_['svc__C']}, "
-            f"gamma={search.best_params_['svc__gamma']}.</p>")
+            f"gamma={search.best_params_['svc__gamma']}; with cleaning: "
+            f"C={search_clean.best_params_['svc__C']}, gamma={search_clean.best_params_['svc__gamma']}.</p>")
     f.write((table.T * 100).round(2).to_html())
+
+    # cross-validation scores of every (C, gamma) pair
+    for title, s in [("without cleaning", search), ("with cleaning", search_clean)]:
+        grid = pd.DataFrame(s.cv_results_)[["param_svc__C", "param_svc__gamma", "mean_test_score"]]
+        grid.columns = ["C", "gamma", "Mean F1 over 5 folds"]
+        f.write(f"<h3>Grid search {title}</h3>" + grid.round(4).to_html(index=False))

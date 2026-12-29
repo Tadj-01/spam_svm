@@ -1,4 +1,4 @@
-<p><b>Best model by F1: Modified rbf tuned</b> (F1 93.93%, precision 97.27%, recall 90.82%).</p><p>Messages after cleaning: 5169 (4516 ham, 653 spam). Test set: 1551 messages. New spam added to training: 324. Best RBF parameters: C=10, gamma=0.1.</p><table border="1" class="dataframe">
+<p><b>Best model by F1: Cleaned rbf tuned</b> (F1 96.62%, precision 98.41%, recall 94.90%).</p><p>Messages after cleaning: 5169 (4516 ham, 653 spam). Test set: 1551 messages. New spam added to training: 324. Best RBF parameters: C=10, gamma=0.1; with cleaning: C=10, gamma=0.1.</p><table border="1" class="dataframe">
   <thead>
     <tr style="text-align: right;">
       <th></th>
@@ -50,6 +50,107 @@
       <td>97.27</td>
       <td>90.82</td>
       <td>93.93</td>
+    </tr>
+    <tr>
+      <th>Cleaned linear</th>
+      <td>98.90</td>
+      <td>97.35</td>
+      <td>93.88</td>
+      <td>95.58</td>
+    </tr>
+    <tr>
+      <th>Cleaned rbf</th>
+      <td>98.71</td>
+      <td>97.83</td>
+      <td>91.84</td>
+      <td>94.74</td>
+    </tr>
+    <tr>
+      <th>Cleaned rbf tuned</th>
+      <td>99.16</td>
+      <td>98.41</td>
+      <td>94.90</td>
+      <td>96.62</td>
+    </tr>
+  </tbody>
+</table><h3>Grid search without cleaning</h3><table border="1" class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th>C</th>
+      <th>gamma</th>
+      <th>Mean F1 over 5 folds</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>1</td>
+      <td>scale</td>
+      <td>0.9070</td>
+    </tr>
+    <tr>
+      <td>1</td>
+      <td>0.1</td>
+      <td>0.7747</td>
+    </tr>
+    <tr>
+      <td>1</td>
+      <td>1</td>
+      <td>0.9070</td>
+    </tr>
+    <tr>
+      <td>10</td>
+      <td>scale</td>
+      <td>0.9185</td>
+    </tr>
+    <tr>
+      <td>10</td>
+      <td>0.1</td>
+      <td>0.9332</td>
+    </tr>
+    <tr>
+      <td>10</td>
+      <td>1</td>
+      <td>0.9185</td>
+    </tr>
+  </tbody>
+</table><h3>Grid search with cleaning</h3><table border="1" class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th>C</th>
+      <th>gamma</th>
+      <th>Mean F1 over 5 folds</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>1</td>
+      <td>scale</td>
+      <td>0.9232</td>
+    </tr>
+    <tr>
+      <td>1</td>
+      <td>0.1</td>
+      <td>0.8983</td>
+    </tr>
+    <tr>
+      <td>1</td>
+      <td>1</td>
+      <td>0.9232</td>
+    </tr>
+    <tr>
+      <td>10</td>
+      <td>scale</td>
+      <td>0.9405</td>
+    </tr>
+    <tr>
+      <td>10</td>
+      <td>0.1</td>
+      <td>0.9480</td>
+    </tr>
+    <tr>
+      <td>10</td>
+      <td>1</td>
+      <td>0.9405</td>
     </tr>
   </tbody>
 </table>
